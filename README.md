@@ -14,6 +14,10 @@ Express 5 + Node.js REST API tutorial with layered architecture, validation, err
 - [存储适配](src/repositories/)
 <!-- END project-discovery -->
 
+## 第一次动手
+
+从下文的原任务 API 启动服务，先访问 `/health`，再跟着「请求示例」创建一条任务。把响应里的任务 ID 复制到更新请求，最后把任务查回来确认变更。如果出错，保留 HTTP 状态码和响应 JSON 两项，再对照路由和服务层排查。[学习路线](docs/learning-path.md)
+
 ## DEX 交易实验室
 
 新增完整的本地模拟项目：双池报价、BigInt 金额、订单幂等、签名/广播/确认、RPC 退避、回执丢失恢复、行情断线补数、策略灰度与回滚、监控审计，以及 PC/H5 管理页面。默认关闭，原任务 API 继续可用。
