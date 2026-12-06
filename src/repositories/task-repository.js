@@ -9,7 +9,7 @@ export class TaskRepository {
   #pending = Promise.resolve();
   #file;
   #lock;
-  #closed = false;
+  #closing = null;
   constructor(tasks = [], file = null, lock = null) { this.#tasks = tasks; this.#file = file; this.#lock = lock; }
 
   static async open(file) {
@@ -34,6 +34,11 @@ export class TaskRepository {
     } catch (error) { await lock.close(); await unlink(`${file}.lock`); throw error; }
   }
   async list() { await this.#pending; return this.#tasks.map((task) => ({ ...task })); }
+  async get(id) {
+    await this.#pending;
+    const task = this.#tasks.find((item) => item.id === id);
+    return task ? { ...task } : null;
+  }
   async #persist(tasks) {
     if (!this.#file) return;
     const temporary = `${this.#file}.${randomUUID()}.tmp`;
@@ -47,7 +52,7 @@ export class TaskRepository {
     }
   }
   #write(change) {
-    if (this.#closed) return Promise.reject(new Error('存储已关闭'));
+    if (this.#closing) return Promise.reject(new Error('存储已关闭'));
     const operation = this.#pending.then(async () => {
       const next = this.#tasks.map((task) => ({ ...task })); const result = change(next);
       await this.#persist(next); this.#tasks = next; return result;
@@ -70,5 +75,13 @@ export class TaskRepository {
   remove(id) {
     return this.#write((tasks) => { const index = tasks.findIndex((task) => task.id === id); if (index < 0) throw new AppError(404, 'NOT_FOUND', '任务不存在'); tasks.splice(index, 1); });
   }
-  async close() { this.#closed = true; await this.#pending; if (this.#lock) { await this.#lock.close(); this.#lock = null; await unlink(`${this.#file}.lock`); } }
+  close() {
+    this.#closing ??= this.#pending.then(async () => {
+      if (!this.#lock) return;
+      await this.#lock.close();
+      this.#lock = null;
+      await unlink(`${this.#file}.lock`);
+    });
+    return this.#closing;
+  }
 }

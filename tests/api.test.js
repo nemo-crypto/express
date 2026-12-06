@@ -49,3 +49,25 @@ test('读取快照不能改变仓库内部状态，失败后队列继续', async
  const repo = new TaskRepository(); const task = await repo.create({ title: 'Original' }); const snapshot = await repo.list(); snapshot[0].title = 'changed';
  assert.equal((await repo.list())[0].title, 'Original'); await assert.rejects(repo.update('missing', { completed: true })); await repo.update(task.id, { completed: true }); assert.equal((await repo.list())[0].completed, true);
 });
+
+test('concurrent close calls finish the queued write and release the lock once', async () => {
+ const folder = await mkdtemp(join(tmpdir(), 'express-close-'));
+ const file = join(folder, 'tasks.json');
+ try {
+  const repo = await TaskRepository.open(file);
+  const writing = repo.create({ title: 'Save before closing' });
+  const closing = repo.close();
+  await Promise.all([closing, repo.close()]);
+  const saved = await writing;
+  await assert.rejects(repo.create({ title: 'Too late' }), /关闭/);
+  const reopened = await TaskRepository.open(file);
+  try {
+   assert.deepEqual(await reopened.get(saved.id), saved);
+   assert.equal(await reopened.get('missing'), null);
+  } finally {
+   await reopened.close();
+  }
+ } finally {
+  await rm(folder, { recursive: true, force: true });
+ }
+});
