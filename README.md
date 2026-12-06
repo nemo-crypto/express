@@ -16,7 +16,10 @@ Express 5 + Node.js REST API tutorial with layered architecture, validation, err
 
 ## 第一次动手
 
-从下文的原任务 API 启动服务，先访问 `/health`，再跟着「请求示例」创建一条任务。把响应里的任务 ID 复制到更新请求，最后把任务查回来确认变更。如果出错，保留 HTTP 状态码和响应 JSON 两项，再对照路由和服务层排查。[学习路线](docs/learning-path.md)
+1. 运行 `npm start` 后执行 `curl -i http://127.0.0.1:3000/health`。确认服务能响应，再复制 README 里的创建任务请求。
+2. 保存创建响应中的 ID，用它更新任务并重新查询。遇到未知 ID 或非法字段时，把 HTTP 状态码和响应 JSON 一起记录。
+
+[学习路线](docs/learning-path.md)
 
 ## DEX 交易实验室
 
